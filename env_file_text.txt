@@ -1,0 +1,14 @@
+# 🧠 Ollama Configuration
+MODEL=ollama/llama3
+OPENAI_API_BASE=http://localhost:11434/v1
+OPENAI_API_KEY=NA
+
+# 📋 Trello Configuration
+TRELLO_API_KEY=your_trello_api_key
+TRELLO_TOKEN=your_trello_token
+TRELLO_BOARD_ID=your_trello_board_id
+TRELLO_LIST_ID=your_trello_list_id
+
+# 💬 Slack Configuration
+SLACK_TOKEN=xoxb-your-slack-bot-token
+SLACK_CHANNEL_ID=your_slack_channel_id
