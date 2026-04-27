@@ -1,57 +1,77 @@
-# {{crew_name}} Crew
 
-Welcome to the {{crew_name}} Crew project, powered by [crewAI](https://crewai.com). This template is designed to help you set up a multi-agent AI system with ease, leveraging the powerful and flexible framework provided by crewAI. Our goal is to enable your agents to collaborate effectively on complex tasks, maximizing their collective intelligence and capabilities.
+# 🤖 Local Multi-Agent Meeting Assistant
 
-## Installation
+An automated, privacy-first AI orchestration pipeline that utilizes a **Local Multi-Agent System (A2A)** to process meeting transcripts. It intelligently extracts action items, formats them into structured data, and automatically pushes them to Trello and Slack—running entirely on local LLMs with zero API costs.
 
-Ensure you have Python >=3.10 <3.14 installed on your system. This project uses [UV](https://docs.astral.sh/uv/) for dependency management and package handling, offering a seamless setup and execution experience.
+## 🚀 The Value Proposition
+Post-meeting admin work is tedious. This tool acts as an automated project manager. By simply dropping a raw meeting transcript into the project, a team of specialized AI agents takes over to summarize the meeting, extract deliverables, assign tasks, and notify the team across external platforms.
 
-First, if you haven't already, install uv:
+---
 
-```bash
-pip install uv
-```
+## 🧠 System Architecture & Components
 
-Next, navigate to your project directory and install the dependencies:
+This project is built on a modern "Orchestrator + LLM" architecture, carefully separating the "thinking" from the "doing."
 
-(Optional) Lock the dependencies and install them by using the CLI command:
-```bash
-crewai install
-```
+* **The Engine (Ollama + Llama 3):** This is the "brain." By running Ollama locally, we replaced the need for an external API like OpenAI. It processes the text, performs logical reasoning, and ensures 100% data privacy.
+* **The Orchestrator (CrewAI Flows):** This is the "manager." Specifically, we used CrewAI's `@start` and `@listen` decorators to create a strictly ordered pipeline.
+* **The Data Enforcer (Pydantic):** The `MeetingTask` class forces the AI to stop "chatting" and strictly return a structured JSON array (Name and Description) that the Python code can reliably read.
+* **The Integrations (Python `requests` & `slack_sdk`):** These are the "hands." Standard Python scripts take the AI's validated data and physically push it to external platforms.
+* **Secure by Design:** We used *Standard API Requests via Orchestration*. The AI agent doesn't actually "know" how to use Trello or Slack, nor does it have tool-calling access to the web. It just outputs text. The Python orchestrator (`main.py`) makes the standard REST API calls (`requests.post`). The AI remains completely isolated from the internet!
 
-### Customizing
+---
 
-**Add your `OPENAI_API_KEY` into the `.env` file**
+## 🖥️ What to Expect in the Terminal
 
-- Modify `src/meeting_assistant_flow/config/agents.yaml` to define your agents
-- Modify `src/meeting_assistant_flow/config/tasks.yaml` to define your tasks
-- Modify `src/meeting_assistant_flow/crew.py` to add your own logic, tools and specific args
-- Modify `src/meeting_assistant_flow/main.py` to add custom inputs for your agents and tasks
+Because this project uses a true **Agent-to-Agent (A2A)** assembly line with `verbose=True` enabled, the terminal output is highly interactive. When you run the project, you will see:
 
-## Running the Project
+1. **The Orchestrator Starting:** Python initializing the environment and loading `meeting_notes.txt`.
+2. **Agent 1 (The Note Taker):** Actively "thinking" and typing out a high-level summary of the raw transcript.
+3. **Agent 2 (The Task Master):** Taking Agent 1's summary and explicitly picking out the actionable items.
+4. **Agent 3 (The QA Reviewer):** Taking those items and formatting them into a strict JSON block.
+5. **Execution Logs:** Standard Python print statements confirming the successful CSV backup, Trello card creation, and Slack notification dispatch.
 
-To kickstart your flow and begin execution, run this from the root folder of your project:
+---
 
-```bash
-crewai run
-```
+## 🛠️ Local Installation & Setup
 
-This command initializes the meeting_assistant_flow Flow as defined in your configuration.
+### Prerequisites
+1. Install [Ollama](https://ollama.com/) and pull the Llama 3 model: `ollama pull llama3`
+2. Obtain a free **Trello API Key & Token** and your Board's List ID.
+3. Obtain a free **Slack Bot OAuth Token** (with `chat:write` permissions) and a Channel ID.
 
-This example, unmodified, will run the create a `report.md` file with the output of a research on LLMs in the root folder.
+### Installation
 
-## Understanding Your Crew
+1. **Clone the repository:**
+   ```bash
+   git clone [https://github.com/theorchida/meeting_assistant_flow.git](https://github.com/theorchida/meeting_assistant_flow.git)
+   cd meeting_assistant_flow
+   ```
+2. Create a virtual environment & install dependencies:
+    ```python
+    python -m venv venv
+    source venv/bin/activate  # On Windows: venv\Scripts\activate
+    pip install crewai litellm pydantic slack_sdk requests python-dotenv
+    ```
 
-The meeting_assistant_flow Crew is composed of multiple AI agents, each with unique roles, goals, and tools. These agents collaborate on a series of tasks, defined in `config/tasks.yaml`, leveraging their collective skills to achieve complex objectives. The `config/agents.yaml` file outlines the capabilities and configurations of each agent in your crew.
+3. Create a .env file. Copy the text from 'env_file_text.txt' and replace the plaxeholders with your actual API keys.
 
-## Support
+4. Run ollama and main.py
+    ```python
+    ollama run llama3
+    python main.py
+    ````
 
-For support, questions, or feedback regarding the {{crew_name}} Crew or crewAI.
+#### Developer Tricks and Shortcuts
 
-- Visit our [documentation](https://docs.crewai.com)
-- Reach out to us through our [GitHub repository](https://github.com/joaomdmoura/crewai)
-- [Join our Discord](https://discord.com/invite/X4JWnZnxPb)
-- [Chat with our docs](https://chatg.pt/DWjSBZn)
 
-Let's create wonders together with the power and simplicity of crewAI.
-# meeting_orchestration_agent
+* During development, we utilized a few clever shortcuts to bypass common API and environment headaches:
+
+* Finding the Trello List ID (The .json Trick): Trello's UI hides List IDs. We bypassed the API entirely by adding .json to the end of our Trello board URL (e.g., trello.com/b/boardID/name.json), using Ctrl+F to find the list name, and copying the "id" string right next to it.
+
+* Bypassing Slack Admin Approvals: If your primary Slack workspace restricts app creation, simply go to slack.com/get-started and spin up a free, personal "Developer Workspace". You become the Admin instantly, allowing you to generate bot tokens (xoxb-) without waiting for approvals.
+
+* Forcing Strict JSON: Open-source models can sometimes hallucinate conversational text alongside JSON data. By attaching a Pydantic BaseModel directly to the final CrewAI Task (output_pydantic=MeetingTaskList), we forced the orchestration layer to validate and clean the output before passing it to our REST APIs.
+
+
+
+
